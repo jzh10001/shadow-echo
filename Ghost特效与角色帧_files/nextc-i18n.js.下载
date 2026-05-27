@@ -1,0 +1,950 @@
+;(function () {
+  'use strict'
+
+  const i18nConfig = {
+    zh: {
+      export: {
+        dialogTitle: '导出对话',
+        dialogSubtitle: '选择导出格式以保存对话内容',
+        textDocument: '文本文档',
+        textDocumentDesc: '纯文本格式 (.txt)，通用性强',
+        markdown: 'Markdown',
+        markdownDesc: '文本格式。支持公式渲染，适合阅读和编辑',
+        longScreenshot: '长截图',
+        longScreenshotDesc: '生成完整对话的高清图片，方便分享',
+        mobileScreenshot: '手机长截图',
+        mobileScreenshotDesc: '生成适合手机阅读的窄版长图',
+        json: 'JSON',
+        jsonDesc: '原始数据格式。包含完整信息，仅适合调试',
+        exportFailed: '导出失败',
+        exportFailedMsg: '导出失败: ',
+        pleaseOpenConversation: '请在打开对话后再尝试导出对话~',
+        fetchDataError: '拉取官网对话数据有误:',
+      },
+      screenshot: {
+        generating: '正在生成长截图',
+        generatingMobile: '正在生成手机长截图',
+        preparing: '准备中...',
+        analyzing: '分析内容...',
+        processing: '正在处理中...',
+        complete: '完成！',
+        loadFailed: '加载失败，请检查网络',
+        noContent: '未找到对话内容，请确保已打开对话页面',
+        saveFailed: '生成图片失败，请重试',
+        partialSuccess:
+          '只能截取可见部分。如需完整内容，请使用Markdown导出功能。',
+        failed: '截图失败，请尝试其他导出格式',
+        imageNotSupported: '[图片内容不支持导出]',
+        fileNotSupported: '[文件不支持导出]',
+        imagePrompt: '图片提示词: ',
+      },
+      notice: {
+        title: '公告提示',
+        confirmReading: '我知道了',
+        pleaseConfirmReading: '请确认阅读后再关闭哦',
+        confirmReadingButton: '确认阅读',
+        noNotice: '暂无公告',
+        fetchFailed: '获取公告失败',
+      },
+      menu: {
+        functionMenu: '功能选单',
+        backHome: '返回首页',
+        upgrade: '升级套餐',
+        viewNotice: '查看公告',
+        refresh: '刷新会话',
+        toggleTheme: '日夜切换',
+        exportDialog: '对话导出',
+        systemMessage: '预设提示词',
+      },
+      systemMessage: {
+        title: '预设提示词配置',
+        subtitle: '自定义系统提示词，让 AI 更懂你',
+        globalSwitch: '启用预设提示词',
+        selectPreset: '选择预设',
+        preset1: '预设1',
+        preset2: '预设2',
+        preset3: '预设3',
+        activePreset: '当前使用',
+        presetName: '预设名称',
+        presetContent: '预设内容',
+        insertTiming: '插入时机 [注：GPT 原生模型会固定使用“创建新聊天时”]',
+        insertTimingNewConv: '创建新聊天时',
+        insertTimingEveryReq: '每次发出请求时',
+        placeholder:
+          '模型应该怎样称呼您？需要记住的兴趣、价值观或其他行为、风格和语气偏好设置。',
+        charLimit: '单个预设限制 3000 字符',
+        charCount: '{current}/{max} 字符',
+        save: '保存配置',
+        saving: '保存中...',
+        saveSuccess: '保存成功',
+        saveFailed: '保存失败',
+        loadFailed: '加载配置失败',
+      },
+      subscription: {
+        upgradeButton: '升级会员 / 续费',
+        openMembership: '开通会员',
+        getMoreUsage: '开通会员以获取更多使用次数',
+        expiryTime: '到期时间',
+      },
+      common: {
+        close: '关闭',
+        confirm: '确认',
+        cancel: '取消',
+        retry: '重试',
+        loading: '加载中...',
+        success: '成功',
+        failed: '失败',
+        error: '错误',
+        warning: '警告',
+      },
+      format: {
+        questionRound: '【提问 轮数{round}】',
+        answerRound: '【回答内容 轮数{round}】',
+        untitled: 'Untitled',
+      },
+    },
+    en: {
+      export: {
+        dialogTitle: 'Export Conversation',
+        dialogSubtitle: 'Choose export format to save conversation content',
+        textDocument: 'Text Document',
+        textDocumentDesc: 'Plain text format (.txt), widely compatible',
+        markdown: 'Markdown',
+        markdownDesc:
+          'Text format. Supports formula rendering, suitable for reading and editing',
+        longScreenshot: 'Long Screenshot',
+        longScreenshotDesc:
+          'Generate high-quality image of complete conversation, easy to share',
+        mobileScreenshot: 'Mobile Screenshot',
+        mobileScreenshotDesc:
+          'Generate narrow long image suitable for mobile reading',
+        json: 'JSON',
+        jsonDesc:
+          'Raw data format. Contains complete information, only for debugging',
+        exportFailed: 'Export Failed',
+        exportFailedMsg: 'Export failed: ',
+        pleaseOpenConversation:
+          'Please open a conversation before trying to export~',
+        fetchDataError: 'Error fetching conversation data:',
+      },
+      screenshot: {
+        generating: 'Generating Long Screenshot',
+        generatingMobile: 'Generating Mobile Screenshot',
+        preparing: 'Preparing...',
+        analyzing: 'Analyzing content...',
+        processing: 'Processing...',
+        complete: 'Complete!',
+        loadFailed: 'Load failed, please check network',
+        noContent:
+          'No conversation content found, please ensure conversation is open',
+        saveFailed: 'Failed to generate image, please retry',
+        partialSuccess:
+          'Only visible part captured. For complete content, please use Markdown export.',
+        failed: 'Screenshot failed, please try other export formats',
+        imageNotSupported: '[Image content not supported for export]',
+        fileNotSupported: '[File not supported for export]',
+        imagePrompt: 'Image prompt: ',
+      },
+      notice: {
+        title: 'Notice',
+        confirmReading: 'Got it',
+        pleaseConfirmReading: 'Please confirm reading before closing',
+        confirmReadingButton: 'Confirm Reading',
+        noNotice: 'No notice available',
+        fetchFailed: 'Failed to fetch notice',
+      },
+      menu: {
+        functionMenu: 'Functions',
+        backHome: 'Back Home',
+        upgrade: 'Upgrade Plan',
+        viewNotice: 'View Notice',
+        refresh: 'Refresh Session',
+        toggleTheme: 'Toggle Theme',
+        exportDialog: 'Export Chat',
+        systemMessage: 'Custom Instructions',
+      },
+      systemMessage: {
+        title: 'Custom Instructions',
+        subtitle: 'Customize system prompts to make AI understand you better',
+        globalSwitch: 'Enable Custom Instructions',
+        selectPreset: 'Select Preset',
+        preset1: 'Preset 1',
+        preset2: 'Preset 2',
+        preset3: 'Preset 3',
+        activePreset: 'In Use',
+        presetName: 'Preset Name',
+        presetContent: 'Preset Content',
+        insertTiming: 'Insert Timing',
+        insertTimingNewConv: 'When creating new conversation',
+        insertTimingEveryReq: 'With every request',
+        placeholder:
+          'How should the model address you? Interests, values, or other behavioral, style, and tone preferences to remember.',
+        charLimit: 'Single preset limited to 3000 characters',
+        charCount: '{current}/{max} characters',
+        save: 'Save Configuration',
+        saving: 'Saving...',
+        saveSuccess: 'Saved successfully',
+        saveFailed: 'Save failed',
+        loadFailed: 'Failed to load configuration',
+      },
+      subscription: {
+        upgradeButton: 'Upgrade / Renew',
+        openMembership: 'Subscribe',
+        getMoreUsage: 'Subscribe to get more usage',
+        expiryTime: 'Expires',
+      },
+      common: {
+        close: 'Close',
+        confirm: 'Confirm',
+        cancel: 'Cancel',
+        retry: 'Retry',
+        loading: 'Loading...',
+        success: 'Success',
+        failed: 'Failed',
+        error: 'Error',
+        warning: 'Warning',
+      },
+      format: {
+        questionRound: '【Question Round {round}】',
+        answerRound: '【Answer Round {round}】',
+        untitled: 'Untitled',
+      },
+    },
+    'zh-HK': {
+      export: {
+        dialogTitle: '匯出對話',
+        dialogSubtitle: '選擇匯出格式以儲存對話內容',
+        textDocument: '文字檔案',
+        textDocumentDesc: '純文字格式 (.txt)，通用性強',
+        markdown: 'Markdown',
+        markdownDesc: '文字格式。支援公式渲染，適合閱讀和編輯',
+        longScreenshot: '長截圖',
+        longScreenshotDesc: '產生完整對話的高解析度圖片，方便分享',
+        mobileScreenshot: '手機長截圖',
+        mobileScreenshotDesc: '產生適合手機閱讀的窄版長圖',
+        json: 'JSON',
+        jsonDesc: '原始資料格式。包含完整資訊，僅適合除錯',
+        exportFailed: '匯出失敗',
+        exportFailedMsg: '匯出失敗: ',
+        pleaseOpenConversation: '請在開啟對話後再嘗試匯出對話~',
+        fetchDataError: '拉取官網對話資料有誤:',
+      },
+      screenshot: {
+        generating: '正在產生長截圖',
+        generatingMobile: '正在產生手機長截圖',
+        preparing: '準備中...',
+        analyzing: '分析內容...',
+        processing: '正在處理中...',
+        complete: '完成！',
+        loadFailed: '載入失敗，請檢查網路',
+        noContent: '未找到對話內容，請確保已開啟對話頁面',
+        saveFailed: '產生圖片失敗，請重試',
+        partialSuccess:
+          '只能截取可見部分。如需完整內容，請使用Markdown匯出功能。',
+        failed: '截圖失敗，請嘗試其他匯出格式',
+        imageNotSupported: '[圖片內容不支援匯出]',
+        fileNotSupported: '[檔案不支援匯出]',
+        imagePrompt: '圖片提示詞: ',
+      },
+      notice: {
+        title: '公告提示',
+        confirmReading: '我知道了',
+        pleaseConfirmReading: '請確認閱讀後再關閉哦',
+        confirmReadingButton: '確認閱讀',
+        noNotice: '暫無公告',
+        fetchFailed: '獲取公告失敗',
+      },
+      menu: {
+        functionMenu: '功能選單',
+        backHome: '返回首頁',
+        upgrade: '升級套餐',
+        viewNotice: '查看公告',
+        refresh: '刷新會話',
+        toggleTheme: '日夜切換',
+        exportDialog: '對話匯出',
+        systemMessage: '預設提示詞',
+      },
+      systemMessage: {
+        title: '預設提示詞配置',
+        subtitle: '自訂系統提示詞，讓AI更懂你',
+        globalSwitch: '啟用預設提示詞',
+        selectPreset: '選擇預設',
+        preset1: '預設1',
+        preset2: '預設2',
+        preset3: '預設3',
+        activePreset: '當前使用',
+        presetName: '預設名稱',
+        presetContent: '預設內容',
+        insertTiming: '插入時機',
+        insertTimingNewConv: '建立新對話時',
+        insertTimingEveryReq: '每次發出請求時',
+        placeholder:
+          '模型應該怎樣稱呼您？需要記住的興趣、價值觀或其他行為、風格和語氣偏好設定。',
+        charLimit: '單個預設限制3000字元',
+        charCount: '{current}/{max} 字元',
+        save: '儲存配置',
+        saving: '儲存中...',
+        saveSuccess: '儲存成功',
+        saveFailed: '儲存失敗',
+        loadFailed: '載入配置失敗',
+      },
+      subscription: {
+        upgradeButton: '升級會員 / 續費',
+        openMembership: '開通會員',
+        getMoreUsage: '開通會員以獲取更多使用次數',
+        expiryTime: '到期時間',
+      },
+      common: {
+        close: '關閉',
+        confirm: '確認',
+        cancel: '取消',
+        retry: '重試',
+        loading: '載入中...',
+        success: '成功',
+        failed: '失敗',
+        error: '錯誤',
+        warning: '警告',
+      },
+      format: {
+        questionRound: '【提問 輪數{round}】',
+        answerRound: '【回答內容 輪數{round}】',
+        untitled: 'Untitled',
+      },
+    },
+    ja: {
+      export: {
+        dialogTitle: '会話をエクスポート',
+        dialogSubtitle: 'エクスポート形式を選択して会話内容を保存',
+        textDocument: 'テキストドキュメント',
+        textDocumentDesc: 'プレーンテキスト形式 (.txt)、汎用性が高い',
+        markdown: 'Markdown',
+        markdownDesc:
+          'テキスト形式。数式レンダリングをサポート、読み書きに適している',
+        longScreenshot: 'ロングスクリーンショット',
+        longScreenshotDesc: '完全な会話の高解像度画像を生成、共有に便利',
+        mobileScreenshot: 'モバイルスクリーンショット',
+        mobileScreenshotDesc: 'モバイル閲覧に適した縦長画像を生成',
+        json: 'JSON',
+        jsonDesc: '生データ形式。完全な情報を含む、デバッグ専用',
+        exportFailed: 'エクスポート失敗',
+        exportFailedMsg: 'エクスポート失敗: ',
+        pleaseOpenConversation: '会話を開いてからエクスポートを試してください~',
+        fetchDataError: '公式サイトの会話データの取得エラー:',
+      },
+      screenshot: {
+        generating: 'ロングスクリーンショットを生成中',
+        generatingMobile: 'モバイルスクリーンショットを生成中',
+        preparing: '準備中...',
+        analyzing: 'コンテンツを分析中...',
+        processing: '処理中...',
+        complete: '完了！',
+        loadFailed: '読み込み失敗、ネットワークを確認してください',
+        noContent:
+          '会話内容が見つかりません、会話が開いていることを確認してください',
+        saveFailed: '画像生成失敗、再試行してください',
+        partialSuccess:
+          '表示部分のみキャプチャされました。完全な内容が必要な場合は、Markdownエクスポート機能をご利用ください。',
+        failed: 'スクリーンショット失敗、他のエクスポート形式をお試しください',
+        imageNotSupported: '[画像コンテンツはエクスポートに対応していません]',
+        fileNotSupported: '[ファイルはエクスポートに対応していません]',
+        imagePrompt: '画像プロンプト: ',
+      },
+      notice: {
+        title: 'お知らせ',
+        confirmReading: '了解しました',
+        pleaseConfirmReading: '読み終わってから閉じてください',
+        confirmReadingButton: '読了確認',
+        noNotice: 'お知らせはありません',
+        fetchFailed: 'お知らせの取得に失敗しました',
+      },
+      menu: {
+        functionMenu: '機能メニュー',
+        backHome: 'ホームに戻る',
+        upgrade: 'プランアップグレード',
+        viewNotice: 'お知らせを見る',
+        refresh: 'セッション更新',
+        toggleTheme: 'テーマ切り替え',
+        exportDialog: '会話エクスポート',
+      },
+      subscription: {
+        upgradeButton: 'アップグレード / 更新',
+        openMembership: 'メンバーシップ開始',
+        getMoreUsage: 'メンバーシップでより多くの使用回数を取得',
+        expiryTime: '有効期限',
+      },
+      common: {
+        close: '閉じる',
+        confirm: '確認',
+        cancel: 'キャンセル',
+        retry: '再試行',
+        loading: '読み込み中...',
+        success: '成功',
+        failed: '失敗',
+        error: 'エラー',
+        warning: '警告',
+      },
+      format: {
+        questionRound: '【質問 ラウンド{round}】',
+        answerRound: '【回答内容 ラウンド{round}】',
+        untitled: 'Untitled',
+      },
+    },
+    ru: {
+      export: {
+        dialogTitle: 'Экспорт беседы',
+        dialogSubtitle:
+          'Выберите формат экспорта для сохранения содержимого беседы',
+        textDocument: 'Текстовый документ',
+        textDocumentDesc: 'Формат обычного текста (.txt), широко совместимый',
+        markdown: 'Markdown',
+        markdownDesc:
+          'Текстовый формат. Поддерживает рендеринг формул, подходит для чтения и редактирования',
+        longScreenshot: 'Длинный скриншот',
+        longScreenshotDesc:
+          'Создать высококачественное изображение полной беседы, удобно для обмена',
+        mobileScreenshot: 'Мобильный скриншот',
+        mobileScreenshotDesc:
+          'Создать узкое длинное изображение, подходящее для мобильного чтения',
+        json: 'JSON',
+        jsonDesc:
+          'Формат исходных данных. Содержит полную информацию, только для отладки',
+        exportFailed: 'Экспорт не удался',
+        exportFailedMsg: 'Экспорт не удался: ',
+        pleaseOpenConversation: 'Пожалуйста, откройте беседу перед экспортом~',
+        fetchDataError: 'Ошибка получения данных беседы:',
+      },
+      screenshot: {
+        generating: 'Создание длинного скриншота',
+        generatingMobile: 'Создание мобильного скриншота',
+        preparing: 'Подготовка...',
+        analyzing: 'Анализ содержимого...',
+        processing: 'Обработка...',
+        complete: 'Завершено!',
+        loadFailed: 'Загрузка не удалась, проверьте сеть',
+        noContent:
+          'Содержимое беседы не найдено, убедитесь, что беседа открыта',
+        saveFailed: 'Не удалось создать изображение, попробуйте еще раз',
+        partialSuccess:
+          'Захвачена только видимая часть. Для полного содержимого используйте экспорт Markdown.',
+        failed: 'Скриншот не удался, попробуйте другие форматы экспорта',
+        imageNotSupported:
+          '[Содержимое изображения не поддерживается для экспорта]',
+        fileNotSupported: '[Файл не поддерживается для экспорта]',
+        imagePrompt: 'Подсказка изображения: ',
+      },
+      notice: {
+        title: 'Уведомление',
+        confirmReading: 'Понятно',
+        pleaseConfirmReading:
+          'Пожалуйста, подтвердите прочтение перед закрытием',
+        confirmReadingButton: 'Подтвердить прочтение',
+        noNotice: 'Нет уведомлений',
+        fetchFailed: 'Не удалось получить уведомление',
+      },
+      menu: {
+        functionMenu: 'Функции',
+        backHome: 'На главную',
+        upgrade: 'Обновить план',
+        viewNotice: 'Просмотр уведомлений',
+        refresh: 'Обновить сессию',
+        toggleTheme: 'Переключить тему',
+        exportDialog: 'Экспорт чата',
+      },
+      subscription: {
+        upgradeButton: 'Обновить / Продлить',
+        openMembership: 'Подписаться',
+        getMoreUsage: 'Подпишитесь, чтобы получить больше использований',
+        expiryTime: 'Истекает',
+      },
+      common: {
+        close: 'Закрыть',
+        confirm: 'Подтвердить',
+        cancel: 'Отмена',
+        retry: 'Повторить',
+        loading: 'Загрузка...',
+        success: 'Успех',
+        failed: 'Неудача',
+        error: 'Ошибка',
+        warning: 'Предупреждение',
+      },
+      format: {
+        questionRound: '【Вопрос Раунд {round}】',
+        answerRound: '【Ответ Раунд {round}】',
+        untitled: 'Untitled',
+      },
+    },
+    vi: {
+      export: {
+        dialogTitle: 'Xuất cuộc trò chuyện',
+        dialogSubtitle: 'Chọn định dạng xuất để lưu nội dung cuộc trò chuyện',
+        textDocument: 'Tài liệu văn bản',
+        textDocumentDesc:
+          'Định dạng văn bản thuần (.txt), tương thích rộng rãi',
+        markdown: 'Markdown',
+        markdownDesc:
+          'Định dạng văn bản. Hỗ trợ hiển thị công thức, phù hợp để đọc và chỉnh sửa',
+        longScreenshot: 'Ảnh chụp màn hình dài',
+        longScreenshotDesc:
+          'Tạo hình ảnh chất lượng cao của cuộc trò chuyện hoàn chỉnh, dễ chia sẻ',
+        mobileScreenshot: 'Ảnh chụp màn hình di động',
+        mobileScreenshotDesc:
+          'Tạo hình ảnh dài hẹp phù hợp cho việc đọc trên di động',
+        json: 'JSON',
+        jsonDesc: 'Định dạng dữ liệu thô. Chứa thông tin đầy đủ, chỉ để debug',
+        exportFailed: 'Xuất thất bại',
+        exportFailedMsg: 'Xuất thất bại: ',
+        pleaseOpenConversation: 'Vui lòng mở cuộc trò chuyện trước khi xuất~',
+        fetchDataError: 'Lỗi lấy dữ liệu cuộc trò chuyện:',
+      },
+      screenshot: {
+        generating: 'Đang tạo ảnh chụp màn hình dài',
+        generatingMobile: 'Đang tạo ảnh chụp màn hình di động',
+        preparing: 'Đang chuẩn bị...',
+        analyzing: 'Đang phân tích nội dung...',
+        processing: 'Đang xử lý...',
+        complete: 'Hoàn thành!',
+        loadFailed: 'Tải thất bại, vui lòng kiểm tra mạng',
+        noContent:
+          'Không tìm thấy nội dung cuộc trò chuyện, vui lòng đảm bảo cuộc trò chuyện đã mở',
+        saveFailed: 'Tạo hình ảnh thất bại, vui lòng thử lại',
+        partialSuccess:
+          'Chỉ chụp được phần hiển thị. Để có nội dung đầy đủ, vui lòng sử dụng xuất Markdown.',
+        failed: 'Chụp màn hình thất bại, vui lòng thử các định dạng xuất khác',
+        imageNotSupported: '[Nội dung hình ảnh không được hỗ trợ xuất]',
+        fileNotSupported: '[Tệp không được hỗ trợ xuất]',
+        imagePrompt: 'Gợi ý hình ảnh: ',
+      },
+      notice: {
+        title: 'Thông báo',
+        confirmReading: 'Đã hiểu',
+        pleaseConfirmReading: 'Vui lòng xác nhận đã đọc trước khi đóng',
+        confirmReadingButton: 'Xác nhận đã đọc',
+        noNotice: 'Không có thông báo',
+        fetchFailed: 'Không thể tải thông báo',
+      },
+      menu: {
+        functionMenu: 'Chức năng',
+        backHome: 'Về trang chủ',
+        upgrade: 'Nâng cấp gói',
+        viewNotice: 'Xem thông báo',
+        refresh: 'Làm mới phiên',
+        toggleTheme: 'Chuyển đổi chủ đề',
+        exportDialog: 'Xuất trò chuyện',
+      },
+      subscription: {
+        upgradeButton: 'Nâng cấp / Gia hạn',
+        openMembership: 'Đăng ký',
+        getMoreUsage: 'Đăng ký để có thêm lượt sử dụng',
+        expiryTime: 'Hết hạn',
+      },
+      common: {
+        close: 'Đóng',
+        confirm: 'Xác nhận',
+        cancel: 'Hủy',
+        retry: 'Thử lại',
+        loading: 'Đang tải...',
+        success: 'Thành công',
+        failed: 'Thất bại',
+        error: 'Lỗi',
+        warning: 'Cảnh báo',
+      },
+      format: {
+        questionRound: '【Câu hỏi Vòng {round}】',
+        answerRound: '【Câu trả lời Vòng {round}】',
+        untitled: 'Untitled',
+      },
+    },
+    ms: {
+      export: {
+        dialogTitle: 'Eksport Perbualan',
+        dialogSubtitle:
+          'Pilih format eksport untuk menyimpan kandungan perbualan',
+        textDocument: 'Dokumen Teks',
+        textDocumentDesc: 'Format teks biasa (.txt), serasi secara meluas',
+        markdown: 'Markdown',
+        markdownDesc:
+          'Format teks. Menyokong paparan formula, sesuai untuk membaca dan mengedit',
+        longScreenshot: 'Tangkapan Skrin Panjang',
+        longScreenshotDesc:
+          'Jana imej berkualiti tinggi perbualan lengkap, mudah dikongsi',
+        mobileScreenshot: 'Tangkapan Skrin Mudah Alih',
+        mobileScreenshotDesc:
+          'Jana imej panjang sempit sesuai untuk bacaan mudah alih',
+        json: 'JSON',
+        jsonDesc:
+          'Format data mentah. Mengandungi maklumat lengkap, hanya untuk debug',
+        exportFailed: 'Eksport Gagal',
+        exportFailedMsg: 'Eksport gagal: ',
+        pleaseOpenConversation: 'Sila buka perbualan sebelum cuba mengeksport~',
+        fetchDataError: 'Ralat mengambil data perbualan:',
+      },
+      screenshot: {
+        generating: 'Menjana Tangkapan Skrin Panjang',
+        generatingMobile: 'Menjana Tangkapan Skrin Mudah Alih',
+        preparing: 'Menyediakan...',
+        analyzing: 'Menganalisis kandungan...',
+        processing: 'Memproses...',
+        complete: 'Selesai!',
+        loadFailed: 'Gagal memuatkan, sila semak rangkaian',
+        noContent:
+          'Kandungan perbualan tidak dijumpai, sila pastikan perbualan dibuka',
+        saveFailed: 'Gagal menjana imej, sila cuba lagi',
+        partialSuccess:
+          'Hanya bahagian yang kelihatan ditangkap. Untuk kandungan lengkap, sila gunakan eksport Markdown.',
+        failed: 'Tangkapan skrin gagal, sila cuba format eksport lain',
+        imageNotSupported: '[Kandungan imej tidak disokong untuk eksport]',
+        fileNotSupported: '[Fail tidak disokong untuk eksport]',
+        imagePrompt: 'Prompt imej: ',
+      },
+      notice: {
+        title: 'Notis',
+        confirmReading: 'Faham',
+        pleaseConfirmReading: 'Sila sahkan bacaan sebelum menutup',
+        confirmReadingButton: 'Sahkan Bacaan',
+        noNotice: 'Tiada notis',
+        fetchFailed: 'Gagal mendapatkan notis',
+      },
+      menu: {
+        functionMenu: 'Fungsi',
+        backHome: 'Kembali ke Laman Utama',
+        upgrade: 'Naik Taraf Pelan',
+        viewNotice: 'Lihat Notis',
+        refresh: 'Muat Semula Sesi',
+        toggleTheme: 'Tukar Tema',
+        exportDialog: 'Eksport Chat',
+      },
+      subscription: {
+        upgradeButton: 'Naik Taraf / Perbaharui',
+        openMembership: 'Langgan',
+        getMoreUsage: 'Langgan untuk mendapat lebih banyak penggunaan',
+        expiryTime: 'Tamat',
+      },
+      common: {
+        close: 'Tutup',
+        confirm: 'Sahkan',
+        cancel: 'Batal',
+        retry: 'Cuba Lagi',
+        loading: 'Memuatkan...',
+        success: 'Berjaya',
+        failed: 'Gagal',
+        error: 'Ralat',
+        warning: 'Amaran',
+      },
+      format: {
+        questionRound: '【Soalan Pusingan {round}】',
+        answerRound: '【Jawapan Pusingan {round}】',
+        untitled: 'Untitled',
+      },
+    },
+    id: {
+      export: {
+        dialogTitle: 'Ekspor Percakapan',
+        dialogSubtitle: 'Pilih format ekspor untuk menyimpan konten percakapan',
+        textDocument: 'Dokumen Teks',
+        textDocumentDesc: 'Format teks biasa (.txt), kompatibel luas',
+        markdown: 'Markdown',
+        markdownDesc:
+          'Format teks. Mendukung rendering formula, cocok untuk membaca dan mengedit',
+        longScreenshot: 'Screenshot Panjang',
+        longScreenshotDesc:
+          'Buat gambar berkualitas tinggi dari percakapan lengkap, mudah dibagikan',
+        mobileScreenshot: 'Screenshot Mobile',
+        mobileScreenshotDesc:
+          'Buat gambar panjang sempit yang cocok untuk pembacaan mobile',
+        json: 'JSON',
+        jsonDesc:
+          'Format data mentah. Berisi informasi lengkap, hanya untuk debugging',
+        exportFailed: 'Ekspor Gagal',
+        exportFailedMsg: 'Ekspor gagal: ',
+        pleaseOpenConversation:
+          'Silakan buka percakapan sebelum mencoba ekspor~',
+        fetchDataError: 'Error mengambil data percakapan:',
+      },
+      screenshot: {
+        generating: 'Membuat Screenshot Panjang',
+        generatingMobile: 'Membuat Screenshot Mobile',
+        preparing: 'Mempersiapkan...',
+        analyzing: 'Menganalisis konten...',
+        processing: 'Memproses...',
+        complete: 'Selesai!',
+        loadFailed: 'Gagal memuat, silakan periksa jaringan',
+        noContent:
+          'Konten percakapan tidak ditemukan, pastikan percakapan terbuka',
+        saveFailed: 'Gagal membuat gambar, silakan coba lagi',
+        partialSuccess:
+          'Hanya bagian yang terlihat yang tertangkap. Untuk konten lengkap, silakan gunakan ekspor Markdown.',
+        failed: 'Screenshot gagal, silakan coba format ekspor lain',
+        imageNotSupported: '[Konten gambar tidak didukung untuk ekspor]',
+        fileNotSupported: '[File tidak didukung untuk ekspor]',
+        imagePrompt: 'Prompt gambar: ',
+      },
+      notice: {
+        title: 'Pemberitahuan',
+        confirmReading: 'Mengerti',
+        pleaseConfirmReading: 'Silakan konfirmasi bacaan sebelum menutup',
+        confirmReadingButton: 'Konfirmasi Bacaan',
+        noNotice: 'Tidak ada pemberitahuan',
+        fetchFailed: 'Gagal mengambil pemberitahuan',
+      },
+      menu: {
+        functionMenu: 'Fungsi',
+        backHome: 'Kembali ke Beranda',
+        upgrade: 'Upgrade Paket',
+        viewNotice: 'Lihat Pemberitahuan',
+        refresh: 'Refresh Sesi',
+        toggleTheme: 'Ganti Tema',
+        exportDialog: 'Ekspor Chat',
+      },
+      subscription: {
+        upgradeButton: 'Upgrade / Perpanjang',
+        openMembership: 'Berlangganan',
+        getMoreUsage: 'Berlangganan untuk mendapat lebih banyak penggunaan',
+        expiryTime: 'Berakhir',
+      },
+      common: {
+        close: 'Tutup',
+        confirm: 'Konfirmasi',
+        cancel: 'Batal',
+        retry: 'Coba Lagi',
+        loading: 'Memuat...',
+        success: 'Berhasil',
+        failed: 'Gagal',
+        error: 'Error',
+        warning: 'Peringatan',
+      },
+      format: {
+        questionRound: '【Pertanyaan Putaran {round}】',
+        answerRound: '【Jawaban Putaran {round}】',
+        untitled: 'Untitled',
+      },
+    },
+    fa: {
+      export: {
+        dialogTitle: 'صادرات مکالمه',
+        dialogSubtitle: 'فرمت صادرات را برای ذخیره محتوای مکالمه انتخاب کنید',
+        textDocument: 'سند متنی',
+        textDocumentDesc: 'فرمت متن ساده (.txt)، سازگاری گسترده',
+        markdown: 'Markdown',
+        markdownDesc:
+          'فرمت متنی. پشتیبانی از رندر فرمول، مناسب برای خواندن و ویرایش',
+        longScreenshot: 'اسکرین‌شات بلند',
+        longScreenshotDesc:
+          'تولید تصویر با کیفیت بالا از مکالمه کامل، آسان برای اشتراک‌گذاری',
+        mobileScreenshot: 'اسکرین‌شات موبایل',
+        mobileScreenshotDesc: 'تولید تصویر بلند باریک مناسب برای خواندن موبایل',
+        json: 'JSON',
+        jsonDesc: 'فرمت داده خام. شامل اطلاعات کامل، فقط برای اشکال‌زدایی',
+        exportFailed: 'صادرات ناموفق',
+        exportFailedMsg: 'صادرات ناموفق: ',
+        pleaseOpenConversation:
+          'لطفاً قبل از تلاش برای صادرات، مکالمه را باز کنید~',
+        fetchDataError: 'خطا در دریافت داده‌های مکالمه:',
+      },
+      screenshot: {
+        generating: 'تولید اسکرین‌شات بلند',
+        generatingMobile: 'تولید اسکرین‌شات موبایل',
+        preparing: 'آماده‌سازی...',
+        analyzing: 'تحلیل محتوا...',
+        processing: 'پردازش...',
+        complete: 'تکمیل!',
+        loadFailed: 'بارگیری ناموفق، لطفاً شبکه را بررسی کنید',
+        noContent:
+          'محتوای مکالمه یافت نشد، لطفاً اطمینان حاصل کنید که مکالمه باز است',
+        saveFailed: 'تولید تصویر ناموفق، لطفاً دوباره تلاش کنید',
+        partialSuccess:
+          'فقط قسمت قابل مشاهده ضبط شد. برای محتوای کامل، لطفاً از صادرات Markdown استفاده کنید.',
+        failed: 'اسکرین‌شات ناموفق، لطفاً فرمت‌های صادرات دیگر را امتحان کنید',
+        imageNotSupported: '[محتوای تصویر برای صادرات پشتیبانی نمی‌شود]',
+        fileNotSupported: '[فایل برای صادرات پشتیبانی نمی‌شود]',
+        imagePrompt: 'پرامپت تصویر: ',
+      },
+      notice: {
+        title: 'اطلاعیه',
+        confirmReading: 'متوجه شدم',
+        pleaseConfirmReading: 'لطفاً قبل از بستن، خواندن را تأیید کنید',
+        confirmReadingButton: 'تأیید خواندن',
+        noNotice: 'اطلاعیه‌ای وجود ندارد',
+        fetchFailed: 'دریافت اطلاعیه ناموفق بود',
+      },
+      menu: {
+        functionMenu: 'عملکردها',
+        backHome: 'بازگشت به خانه',
+        upgrade: 'ارتقای طرح',
+        viewNotice: 'مشاهده اطلاعیه',
+        refresh: 'تازه‌سازی جلسه',
+        toggleTheme: 'تغییر تم',
+        exportDialog: 'صادرات چت',
+      },
+      subscription: {
+        upgradeButton: 'ارتقا / تمدید',
+        openMembership: 'اشتراک',
+        getMoreUsage: 'برای دریافت استفاده بیشتر اشتراک بگیرید',
+        expiryTime: 'انقضا',
+      },
+      common: {
+        close: 'بستن',
+        confirm: 'تأیید',
+        cancel: 'لغو',
+        retry: 'تلاش مجدد',
+        loading: 'بارگیری...',
+        success: 'موفق',
+        failed: 'ناموفق',
+        error: 'خطا',
+        warning: 'هشدار',
+      },
+      format: {
+        questionRound: '【سؤال دور {round}】',
+        answerRound: '【پاسخ دور {round}】',
+        untitled: 'Untitled',
+      },
+    },
+  }
+
+  const i18nUtils = {
+    currentLang: 'zh',
+
+    getCookie(name) {
+      const value = `; ${document.cookie}`
+      const parts = value.split(`; ${name}=`)
+      if (parts.length === 2) return parts.pop().split(';').shift()
+      return null
+    },
+
+    convertDetectedLanguage(lng) {
+      if (!lng) return 'en'
+
+      const langCode = lng.toLowerCase()
+
+      if (
+        langCode.includes('zh-tw') ||
+        langCode.includes('zh-hk') ||
+        langCode.includes('zh-mo')
+      ) {
+        return 'zh-HK'
+      }
+      if (
+        langCode.includes('zh-cn') ||
+        langCode.includes('zh-sg') ||
+        langCode === 'zh'
+      ) {
+        return 'zh'
+      }
+      if (langCode.includes('en')) {
+        return 'en'
+      }
+      if (langCode.includes('ru')) {
+        return 'ru'
+      }
+      if (langCode.includes('vi')) {
+        return 'vi'
+      }
+      if (langCode.includes('ms')) {
+        return 'ms'
+      }
+      if (langCode.includes('id')) {
+        return 'id'
+      }
+      if (langCode.includes('fa') || langCode.includes('per')) {
+        return 'fa'
+      }
+
+      return 'en'
+    },
+
+    init() {
+      let detectedLang = 'en'
+
+      const oaiLocale = this.getCookie('oai-locale')
+      if (oaiLocale) {
+        detectedLang = this.convertDetectedLanguage(oaiLocale)
+      } else {
+        const browserLang = navigator.language || navigator.userLanguage
+        if (browserLang) {
+          detectedLang = this.convertDetectedLanguage(browserLang)
+        }
+      }
+
+      if (i18nConfig[detectedLang]) {
+        this.currentLang = detectedLang
+      } else {
+        this.currentLang = 'en'
+      }
+    },
+
+    setLanguage(lang) {
+      if (i18nConfig[lang]) {
+        this.currentLang = lang
+      }
+    },
+
+    t(key, params = {}) {
+      const keys = key.split('.')
+      let value = i18nConfig[this.currentLang]
+
+      for (const k of keys) {
+        if (value && typeof value === 'object' && value[k] !== undefined) {
+          value = value[k]
+        } else {
+          if (this.currentLang !== 'en') {
+            value = i18nConfig.en
+            for (const fallbackKey of keys) {
+              if (
+                value &&
+                typeof value === 'object' &&
+                value[fallbackKey] !== undefined
+              ) {
+                value = value[fallbackKey]
+              } else {
+                value = key
+                break
+              }
+            }
+          } else {
+            value = key
+          }
+          break
+        }
+      }
+
+      if (typeof value !== 'string') {
+        return key
+      }
+
+      let result = value
+      for (const [paramKey, paramValue] of Object.entries(params)) {
+        result = result.replace(
+          new RegExp(`\\{${paramKey}\\}`, 'g'),
+          paramValue,
+        )
+      }
+
+      return result
+    },
+
+    getCurrentLanguage() {
+      return this.currentLang
+    },
+
+    getSupportedLanguages() {
+      return Object.keys(i18nConfig)
+    },
+
+    getLanguageDisplayName(langCode) {
+      const names = {
+        zh: '简体中文',
+        'zh-HK': '繁體中文',
+        en: 'English',
+        ru: 'Русский',
+        vi: 'Tiếng Việt',
+        ms: 'Bahasa Melayu',
+        id: 'Bahasa Indonesia',
+        fa: 'فارسی',
+      }
+      return names[langCode] || langCode
+    },
+  }
+
+  i18nUtils.init()
+
+  window.nextcI18n = i18nUtils
+})()
