@@ -89,6 +89,14 @@ def scale_surface_cover(image: pygame.Surface, target_size: Tuple[int, int]) -> 
     result.blit(scaled, ((tw - new_size[0]) // 2, (th - new_size[1]) // 2))
     return result
 
+
+def load_cover_image_candidates(paths, size: Tuple[int, int], alpha: bool = False):
+    """Load an image and scale it to cover the requested size without distortion."""
+    img = load_image_candidates(paths, alpha=alpha)
+    if img is None:
+        return None
+    return scale_surface_cover(img, size)
+
 try:
     import pygame
 except ModuleNotFoundError as exc:
@@ -330,6 +338,100 @@ def draw_night_background(surface: pygame.Surface, camera: "Camera", level_width
     for x in range(0, level_width, 80):
         sx = x - camera.x // 2
         pygame.draw.line(surface, (19, 27, 43), (sx, 0), (sx, HEIGHT), 1)
+
+
+def draw_themed_platform_tile(surface: pygame.Surface, rect: pygame.Rect, theme: str) -> None:
+    if theme == "spring_castle":
+        pygame.draw.rect(surface, (144, 120, 95), rect.move(3, 5), border_radius=8)
+        stone = pygame.Rect(rect.x, rect.y + 4, rect.w, rect.h - 2)
+        pygame.draw.rect(surface, (240, 230, 212), stone, border_radius=8)
+        lawn = pygame.Rect(rect.x, rect.y, rect.w, max(8, rect.h // 3))
+        pygame.draw.rect(surface, (118, 172, 88), lawn, border_radius=8)
+        pygame.draw.line(surface, (204, 194, 176), (rect.x + 8, rect.y + 11), (rect.right - 8, rect.y + 11), 1)
+        for x in range(rect.x + 18, rect.right - 8, 32):
+            pygame.draw.line(surface, (212, 200, 180), (x, rect.y + 8), (x, rect.bottom - 5), 1)
+        for x in range(rect.x + 12, rect.right - 10, 26):
+            pygame.draw.circle(surface, (255, 190, 212), (x, rect.y + 4 + (x // 13) % 3), 2)
+            pygame.draw.circle(surface, (255, 232, 240), (x + 4, rect.y + 6), 1)
+        pygame.draw.rect(surface, (181, 166, 145), rect, 2, border_radius=8)
+        return
+
+    if theme == "blood_moon_ruins":
+        pygame.draw.rect(surface, (22, 10, 14), rect.move(3, 5), border_radius=6)
+        pygame.draw.rect(surface, (71, 58, 64), rect, border_radius=6)
+        pygame.draw.rect(surface, (133, 40, 46), (rect.x, rect.y, rect.w, 4), border_radius=4)
+        for x in range(rect.x + 14, rect.right, 28):
+            pygame.draw.line(surface, (52, 38, 43), (x, rect.y + 4), (x, rect.bottom - 4), 1)
+        for y in range(rect.y + 14, rect.bottom, 15):
+            pygame.draw.line(surface, (47, 35, 40), (rect.x + 4, y), (rect.right - 4, y), 1)
+        for x in range(rect.x + 9, rect.right - 6, 30):
+            pygame.draw.line(surface, (164, 34, 43), (x, rect.y + 2), (x + 14, rect.y - 8), 1)
+            pygame.draw.circle(surface, (146, 23, 35), (x + 14, rect.y - 8), 2)
+        pygame.draw.rect(surface, (34, 20, 25), rect, 2, border_radius=6)
+        return
+
+    draw_platform_tile(surface, rect)
+
+
+def draw_themed_decoration(surface: pygame.Surface, rect: pygame.Rect, theme: str) -> None:
+    if theme == "spring_castle":
+        pygame.draw.rect(surface, (58, 92, 55), rect.move(2, 4), border_radius=10)
+        pygame.draw.rect(surface, (94, 136, 75), rect, border_radius=10)
+        crown = pygame.Rect(rect.x + 4, rect.y - 4, rect.w - 8, max(6, rect.h // 3))
+        pygame.draw.rect(surface, (126, 173, 89), crown, border_radius=10)
+        for i, x in enumerate(range(rect.x + 8, rect.right - 6, 12)):
+            cy = rect.y + 6 + (i % 2) * 3
+            pygame.draw.circle(surface, (255, 190, 212), (x, cy), 3)
+            pygame.draw.circle(surface, (255, 234, 241), (x + 2, cy - 1), 1)
+        pygame.draw.rect(surface, (74, 111, 62), rect, 2, border_radius=10)
+        return
+
+    if theme == "blood_moon_ruins":
+        pygame.draw.rect(surface, (23, 17, 21), rect.move(2, 4), border_radius=7)
+        pygame.draw.rect(surface, (59, 54, 59), rect, border_radius=7)
+        for x in range(rect.x + 8, rect.right - 6, 12):
+            pygame.draw.line(surface, (34, 20, 24), (x, rect.y + 4), (x + 4, rect.bottom - 6), 1)
+        for x in range(rect.x + 6, rect.right, 16):
+            pygame.draw.line(surface, (145, 28, 39), (x, rect.y + 2), (x - 10, rect.y - 10), 1)
+        pygame.draw.rect(surface, (37, 26, 31), rect, 2, border_radius=7)
+        return
+
+    pygame.draw.rect(surface, (20, 32, 51), rect.move(3, 4), border_radius=7)
+    pygame.draw.rect(surface, (31, 48, 72), rect, border_radius=7)
+    pygame.draw.rect(surface, (58, 78, 106), rect, 1, border_radius=7)
+
+
+def draw_themed_exit(surface: pygame.Surface, rect: pygame.Rect, font: pygame.font.Font, theme: str) -> None:
+    tick = pygame.time.get_ticks()
+    if theme == "spring_castle":
+        draw_glow(surface, rect, (255, 221, 173), 62, 22)
+        arch = rect.inflate(10, 10)
+        pygame.draw.ellipse(surface, (255, 244, 233), arch, 3)
+        pygame.draw.ellipse(surface, (246, 204, 124), arch.inflate(-8, -8), 2)
+        pygame.draw.circle(surface, (255, 214, 232), rect.center, 10 + (tick // 100) % 8, 2)
+        for i in range(6):
+            px = rect.x + 4 + (i * 7) % max(1, rect.w - 8)
+            py = rect.y + (tick // 16 + i * 11) % max(1, rect.h)
+            pygame.draw.ellipse(surface, (255, 205, 224), (px, py, 5, 3))
+        draw_text(surface, font, "EXIT", (rect.x - 1, rect.y - 24), (255, 242, 221))
+        return
+
+    if theme == "blood_moon_ruins":
+        draw_glow(surface, rect, (236, 72, 79), 60, 20)
+        pygame.draw.rect(surface, (214, 48, 60), rect, 3, border_radius=14)
+        pygame.draw.circle(surface, (244, 83, 89), rect.center, 11 + (tick // 100) % 9, 2)
+        pygame.draw.circle(surface, (255, 220, 220), rect.center, 4)
+        for i in range(5):
+            pygame.draw.line(surface, (174, 34, 41), (rect.x + 4 + i * 8, rect.bottom - 6), (rect.x - 6 + i * 8, rect.bottom + 10), 1)
+        draw_text(surface, font, "EXIT", (rect.x - 1, rect.y - 24), (255, 204, 204))
+        return
+
+    draw_glow(surface, rect, (91, 246, 187), 55, 18)
+    pygame.draw.rect(surface, (91, 246, 187), rect, 3, border_radius=14)
+    pulse = 12 + (pygame.time.get_ticks() // 120) % 8
+    pygame.draw.circle(surface, (91, 246, 187), rect.center, pulse, 2)
+    pygame.draw.circle(surface, (185, 255, 232), rect.center, 4)
+    draw_text(surface, font, "EXIT", (rect.x - 1, rect.y - 24), (131, 255, 217))
 
 
 
@@ -838,8 +940,31 @@ class PressurePlate:
         probe = self.rect.inflate(0, 22)
         self.active = any(a.rect.colliderect(probe) and a.rect.bottom <= self.rect.top + 24 for a in actors)
 
-    def draw(self, surf: pygame.Surface, camera: Camera) -> None:
+    def draw(self, surf: pygame.Surface, camera: Camera, theme: str = "default") -> None:
         r = camera.apply(self.rect)
+
+        if theme == "spring_castle":
+            if self.active:
+                draw_glow(surf, r, (255, 195, 218), 48, 12)
+            top = r.move(0, 3) if self.active else r
+            pygame.draw.rect(surf, (126, 100, 80), pygame.Rect(top.x - 2, top.y + 4, top.w + 4, top.h + 4), border_radius=6)
+            pygame.draw.rect(surf, (244, 232, 216), top, border_radius=6)
+            pygame.draw.rect(surf, (255, 198, 220) if self.active else (182, 206, 165), pygame.Rect(top.x + 3, top.y + 2, top.w - 6, top.h - 4), border_radius=5)
+            for x in range(top.x + 8, top.right - 4, 11):
+                pygame.draw.circle(surf, (255, 233, 242), (x, top.y + 4), 1)
+            pygame.draw.rect(surf, (175, 160, 140), top, 2, border_radius=6)
+            return
+
+        if theme == "blood_moon_ruins":
+            if self.active:
+                draw_glow(surf, r, (236, 72, 79), 48, 12)
+            top = r.move(0, 2) if self.active else r
+            pygame.draw.rect(surf, (20, 12, 16), pygame.Rect(top.x - 2, top.y + 4, top.w + 4, top.h + 4), border_radius=4)
+            pygame.draw.rect(surf, (82, 70, 76), top, border_radius=4)
+            pygame.draw.rect(surf, (199, 58, 66) if self.active else (107, 52, 58), pygame.Rect(top.x + 3, top.y + 2, top.w - 6, top.h - 4), border_radius=4)
+            pygame.draw.line(surf, (255, 206, 206) if self.active else (136, 107, 112), top.topleft, top.topright, 2)
+            return
+
         if self.active:
             draw_glow(surf, r, (99, 232, 153), 42, 10)
             r = r.move(0, 3)
@@ -881,8 +1006,35 @@ class ButtonSwitch:
             self.timer -= 1
         self.active = self.timer > 0
 
-    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font) -> None:
+    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font, theme: str = "default") -> None:
         r = camera.apply(self.rect)
+
+        if theme == "spring_castle":
+            if self.active:
+                draw_glow(surf, r, (255, 212, 166), 52, 12)
+            pygame.draw.rect(surf, (180, 146, 112), r.move(3, 5), border_radius=8)
+            pygame.draw.rect(surf, (244, 233, 217), r, border_radius=8)
+            pygame.draw.rect(surf, (252, 227, 171) if self.active else (211, 187, 154), pygame.Rect(r.x + 3, r.y + 2, r.w - 6, r.h - 4), border_radius=6)
+            cap_y = r.y - 10 if self.active else r.y - 4
+            cap = pygame.Rect(r.x + 7, cap_y, r.w - 14, 10)
+            pygame.draw.ellipse(surf, (244, 134, 168), cap)
+            pygame.draw.ellipse(surf, (171, 93, 111), cap, 2)
+            draw_text(surf, font, "E / bloom", (r.x - 8, r.y - 24), (255, 244, 238))
+            return
+
+        if theme == "blood_moon_ruins":
+            if self.active:
+                draw_glow(surf, r, (236, 84, 90), 52, 12)
+            pygame.draw.rect(surf, (17, 13, 16), r.move(3, 5), border_radius=6)
+            pygame.draw.rect(surf, (79, 70, 74), r, border_radius=6)
+            pygame.draw.rect(surf, (136, 71, 77) if self.active else (94, 54, 60), pygame.Rect(r.x + 3, r.y + 2, r.w - 6, r.h - 4), border_radius=5)
+            cap_y = r.y - 10 if self.active else r.y - 4
+            cap = pygame.Rect(r.x + 8, cap_y, r.w - 16, 10)
+            pygame.draw.ellipse(surf, (228, 72, 78), cap)
+            pygame.draw.ellipse(surf, (95, 30, 36), cap, 2)
+            draw_text(surf, font, "E / hit", (r.x - 4, r.y - 24), (255, 220, 220))
+            return
+
         if self.active:
             draw_glow(surf, r, (255, 215, 104), 48, 12)
 
@@ -910,8 +1062,53 @@ class Door:
     def solid_rect(self) -> Optional[pygame.Rect]:
         return None if self.open else self.rect
 
-    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font) -> None:
+    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font, theme: str = "default") -> None:
         r = camera.apply(self.rect)
+        label = "+".join(self.requires)
+
+        if theme == "spring_castle":
+            if self.open:
+                draw_glow(surf, r, (255, 220, 190), 48, 16)
+                pygame.draw.ellipse(surf, (255, 240, 222), r.inflate(10, 10), 3)
+                pygame.draw.ellipse(surf, (246, 194, 132), r.inflate(0, -4), 2)
+                for i in range(5):
+                    pygame.draw.ellipse(surf, (255, 200, 222), (r.x - 4 + i * 9, r.y + 15 + i * 15, 6, 4))
+                draw_text(surf, font, "OPEN", (r.x - 4, r.y - 22), (255, 244, 238))
+                return
+
+            pygame.draw.rect(surf, (169, 147, 121), r.move(4, 5), border_radius=10)
+            pygame.draw.rect(surf, (242, 232, 216), r, border_radius=10)
+            inner = pygame.Rect(r.x + 5, r.y + 6, r.w - 10, r.h - 12)
+            pygame.draw.rect(surf, (232, 244, 223), inner, border_radius=8)
+            pygame.draw.rect(surf, (214, 176, 110), r, 3, border_radius=10)
+            for y in range(r.y + 14, r.bottom - 10, 20):
+                pygame.draw.line(surf, (186, 211, 174), (r.x + 6, y), (r.right - 6, y), 2)
+            for y in range(r.y + 16, r.bottom - 12, 22):
+                pygame.draw.circle(surf, (244, 145, 179), (r.x + 6, y), 3)
+                pygame.draw.circle(surf, (244, 145, 179), (r.right - 6, y + 5), 3)
+            draw_text(surf, font, label, (r.x - 8, r.y - 22), (255, 244, 238))
+            return
+
+        if theme == "blood_moon_ruins":
+            if self.open:
+                draw_glow(surf, r, (228, 64, 70), 48, 16)
+                pygame.draw.rect(surf, (228, 64, 70), r.inflate(9, 9), 2, border_radius=10)
+                pygame.draw.line(surf, (228, 64, 70), (r.centerx, r.y + 6), (r.centerx, r.bottom - 6), 1)
+                draw_text(surf, font, "OPEN", (r.x - 4, r.y - 22), (255, 214, 214))
+                return
+
+            pygame.draw.rect(surf, (20, 16, 19), r.move(4, 5), border_radius=7)
+            pygame.draw.rect(surf, (70, 63, 69), r, border_radius=7)
+            inner = pygame.Rect(r.x + 5, r.y + 6, r.w - 10, r.h - 12)
+            pygame.draw.rect(surf, (91, 80, 87), inner, border_radius=5)
+            pygame.draw.rect(surf, (145, 60, 66), r, 3, border_radius=7)
+            for y in range(r.y + 14, r.bottom - 10, 18):
+                pygame.draw.line(surf, (118, 66, 72), (r.x + 7, y), (r.right - 7, y), 2)
+            for x in range(r.x + 7, r.right, 11):
+                pygame.draw.line(surf, (171, 38, 47), (x, r.y + 8), (x - 8, r.y - 8), 1)
+            draw_text(surf, font, label, (r.x - 8, r.y - 22), (255, 216, 216))
+            return
+
         if self.open:
             draw_glow(surf, r, (102, 245, 198), 45, 14)
             pygame.draw.rect(surf, (102, 245, 198), r.inflate(9, 9), 2, border_radius=10)
@@ -930,7 +1127,6 @@ class Door:
         for x in range(r.x + 11, r.right - 5, 14):
             pygame.draw.line(surf, (40, 58, 84), (x, r.y + 8), (x, r.bottom - 8), 1)
 
-        label = "+".join(self.requires)
         draw_text(surf, font, label, (r.x - 8, r.y - 22), (216, 226, 246))
 class MovingPlatform:
     def __init__(
@@ -970,14 +1166,40 @@ class MovingPlatform:
         self.dx = self.pos.x - self.last_pos.x
         self.dy = self.pos.y - self.last_pos.y
 
-    def draw(self, surf: pygame.Surface, camera: Camera) -> None:
+    def draw(self, surf: pygame.Surface, camera: Camera, theme: str = "default") -> None:
         path = pygame.Rect(
             min(int(self.base.x), int(self.target.x)),
             min(int(self.base.y), int(self.target.y)),
             abs(int(self.base.x - self.target.x)) + self.rect.w,
             abs(int(self.base.y - self.target.y)) + self.rect.h,
         )
-        pygame.draw.rect(surf, (47, 59, 78), camera.apply(path), 1, border_radius=4)
+        path_r = camera.apply(path)
+
+        if theme == "spring_castle":
+            pygame.draw.rect(surf, (208, 196, 176), path_r, 1, border_radius=4)
+            r = camera.apply(self.rect)
+            draw_glow(surf, r, (255, 216, 168), 30, 8)
+            pygame.draw.rect(surf, (160, 136, 110), r.move(3, 4), border_radius=8)
+            pygame.draw.rect(surf, (242, 233, 215), r, border_radius=8)
+            pygame.draw.rect(surf, (122, 175, 88), pygame.Rect(r.x, r.y, r.w, 5), border_radius=4)
+            for x in range(r.x + 14, r.right - 4, 20):
+                pygame.draw.circle(surf, (255, 194, 215), (x, r.y + 3), 2)
+            pygame.draw.rect(surf, (178, 162, 140), r, 2, border_radius=8)
+            return
+
+        if theme == "blood_moon_ruins":
+            pygame.draw.rect(surf, (86, 44, 49), path_r, 1, border_radius=4)
+            r = camera.apply(self.rect)
+            draw_glow(surf, r, (205, 52, 60), 28, 8)
+            pygame.draw.rect(surf, (24, 16, 20), r.move(3, 4), border_radius=6)
+            pygame.draw.rect(surf, (74, 66, 72), r, border_radius=6)
+            pygame.draw.rect(surf, (146, 43, 49), pygame.Rect(r.x, r.y, r.w, 4), border_radius=3)
+            for x in range(r.x + 12, r.right - 4, 22):
+                pygame.draw.line(surf, (165, 36, 45), (x, r.y + 2), (x + 10, r.y - 7), 1)
+            pygame.draw.rect(surf, (35, 22, 27), r, 2, border_radius=6)
+            return
+
+        pygame.draw.rect(surf, (47, 59, 78), path_r, 1, border_radius=4)
 
         r = camera.apply(self.rect)
         draw_glow(surf, r, (127, 196, 255), 25, 8)
@@ -1071,41 +1293,72 @@ class Monster:
         if self.hp <= 0:
             self.alive = False
 
-    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font) -> None:
+    def draw(self, surf: pygame.Surface, camera: Camera, font: pygame.font.Font, theme: str = "default") -> None:
         if not self.alive:
             return
 
         r = camera.apply(self.rect)
-        color = (255, 98, 98) if self.flash == 0 else (255, 235, 235)
-
-        pygame.draw.ellipse(surf, (8, 12, 20), pygame.Rect(r.x + 3, r.bottom - 4, r.w - 2, 8))
         if self.flash > 0:
             draw_glow(surf, r, (255, 210, 210), 60, 8)
 
-        pygame.draw.rect(surf, (92, 30, 38), r.move(2, 3), border_radius=8)
-        pygame.draw.rect(surf, color, r, border_radius=8)
-        pygame.draw.rect(surf, (83, 28, 32), r, 2, border_radius=8)
-
-        left_horn = [(r.x + 5, r.y + 5), (r.x + 11, r.y - 5), (r.x + 17, r.y + 8)]
-        right_horn = [(r.right - 5, r.y + 5), (r.right - 11, r.y - 5), (r.right - 17, r.y + 8)]
-        pygame.draw.polygon(surf, (235, 215, 176), left_horn)
-        pygame.draw.polygon(surf, (235, 215, 176), right_horn)
-
-        eye_x = r.centerx + (8 if self.facing > 0 else -8)
-        pygame.draw.circle(surf, (29, 15, 18), (eye_x, r.y + 17), 4)
-        pygame.draw.circle(surf, (255, 226, 98), (eye_x, r.y + 17), 2)
-        pygame.draw.rect(surf, (84, 22, 31), pygame.Rect(r.x + 9, r.y + 27, r.w - 18, 4), border_radius=2)
-        pygame.draw.rect(surf, (112, 35, 45), (r.x + 4, r.bottom - 6, 10, 6), border_radius=2)
-        pygame.draw.rect(surf, (112, 35, 45), (r.right - 14, r.bottom - 6, 10, 6), border_radius=2)
+        if theme == "spring_castle":
+            body = (136, 178, 88) if self.flash == 0 else (243, 246, 236)
+            pygame.draw.ellipse(surf, (25, 40, 22), pygame.Rect(r.x + 3, r.bottom - 4, r.w - 2, 8))
+            pygame.draw.ellipse(surf, (86, 120, 63), r.move(2, 3))
+            pygame.draw.ellipse(surf, body, r)
+            pygame.draw.ellipse(surf, (77, 108, 57), r, 2)
+            pygame.draw.circle(surf, (244, 116, 168), (r.centerx, r.y + 6), 9)
+            for ox in (-8, 0, 8):
+                pygame.draw.circle(surf, (255, 196, 219), (r.centerx + ox, r.y + 6 + abs(ox) // 4), 4)
+            eye_x = r.centerx + (8 if self.facing > 0 else -8)
+            pygame.draw.circle(surf, (44, 36, 32), (eye_x, r.y + 17), 4)
+            pygame.draw.circle(surf, (255, 247, 180), (eye_x, r.y + 17), 2)
+            pygame.draw.arc(surf, (79, 59, 49), pygame.Rect(r.x + 9, r.y + 22, r.w - 18, 10), math.radians(10), math.radians(170), 2)
+            pygame.draw.line(surf, (75, 112, 58), (r.x + 7, r.bottom - 4), (r.x + 2, r.bottom + 6), 2)
+            pygame.draw.line(surf, (75, 112, 58), (r.right - 7, r.bottom - 4), (r.right - 2, r.bottom + 6), 2)
+        elif theme == "blood_moon_ruins":
+            body = (151, 61, 68) if self.flash == 0 else (255, 230, 230)
+            pygame.draw.ellipse(surf, (10, 8, 12), pygame.Rect(r.x + 3, r.bottom - 4, r.w - 2, 8))
+            pygame.draw.rect(surf, (71, 28, 34), r.move(2, 3), border_radius=8)
+            pygame.draw.rect(surf, body, r, border_radius=8)
+            pygame.draw.rect(surf, (83, 28, 32), r, 2, border_radius=8)
+            left_horn = [(r.x + 5, r.y + 5), (r.x + 11, r.y - 5), (r.x + 17, r.y + 8)]
+            right_horn = [(r.right - 5, r.y + 5), (r.right - 11, r.y - 5), (r.right - 17, r.y + 8)]
+            pygame.draw.polygon(surf, (235, 215, 176), left_horn)
+            pygame.draw.polygon(surf, (235, 215, 176), right_horn)
+            eye_x = r.centerx + (8 if self.facing > 0 else -8)
+            pygame.draw.circle(surf, (29, 15, 18), (eye_x, r.y + 17), 4)
+            pygame.draw.circle(surf, (255, 226, 98), (eye_x, r.y + 17), 2)
+            pygame.draw.rect(surf, (84, 22, 31), pygame.Rect(r.x + 9, r.y + 27, r.w - 18, 4), border_radius=2)
+            pygame.draw.rect(surf, (112, 35, 45), (r.x + 4, r.bottom - 6, 10, 6), border_radius=2)
+            pygame.draw.rect(surf, (112, 35, 45), (r.right - 14, r.bottom - 6, 10, 6), border_radius=2)
+        else:
+            color = (255, 98, 98) if self.flash == 0 else (255, 235, 235)
+            pygame.draw.ellipse(surf, (8, 12, 20), pygame.Rect(r.x + 3, r.bottom - 4, r.w - 2, 8))
+            pygame.draw.rect(surf, (92, 30, 38), r.move(2, 3), border_radius=8)
+            pygame.draw.rect(surf, color, r, border_radius=8)
+            pygame.draw.rect(surf, (83, 28, 32), r, 2, border_radius=8)
+            left_horn = [(r.x + 5, r.y + 5), (r.x + 11, r.y - 5), (r.x + 17, r.y + 8)]
+            right_horn = [(r.right - 5, r.y + 5), (r.right - 11, r.y - 5), (r.right - 17, r.y + 8)]
+            pygame.draw.polygon(surf, (235, 215, 176), left_horn)
+            pygame.draw.polygon(surf, (235, 215, 176), right_horn)
+            eye_x = r.centerx + (8 if self.facing > 0 else -8)
+            pygame.draw.circle(surf, (29, 15, 18), (eye_x, r.y + 17), 4)
+            pygame.draw.circle(surf, (255, 226, 98), (eye_x, r.y + 17), 2)
+            pygame.draw.rect(surf, (84, 22, 31), pygame.Rect(r.x + 9, r.y + 27, r.w - 18, 4), border_radius=2)
+            pygame.draw.rect(surf, (112, 35, 45), (r.x + 4, r.bottom - 6, 10, 6), border_radius=2)
+            pygame.draw.rect(surf, (112, 35, 45), (r.right - 14, r.bottom - 6, 10, 6), border_radius=2)
 
         bg = pygame.Rect(r.x, r.y - 12, r.w, 6)
         fg = pygame.Rect(r.x, r.y - 12, int(r.w * (self.hp / self.hp_max)), 6)
         pygame.draw.rect(surf, (55, 40, 46), bg, border_radius=3)
-        pygame.draw.rect(surf, (255, 207, 91), fg, border_radius=3)
+        hp_color = (255, 207, 91) if theme != "blood_moon_ruins" else (245, 98, 108)
+        pygame.draw.rect(surf, hp_color, fg, border_radius=3)
         pygame.draw.rect(surf, (23, 18, 22), bg, 1, border_radius=3)
 
         if self.attack_cooldown > 32:
-            draw_text(surf, font, "!", (r.centerx - 4, r.y - 32), (255, 217, 96))
+            warn = (255, 217, 96) if theme != "blood_moon_ruins" else (255, 196, 196)
+            draw_text(surf, font, "!", (r.centerx - 4, r.y - 32), warn)
 class Player:
     def __init__(self, spawn: Tuple[int, int]) -> None:
         self.spawn = spawn
@@ -1352,6 +1605,7 @@ class Level:
         ]
         self.monsters = [Monster(m["rect"], m["patrol"], m.get("hp", 3)) for m in data.get("monsters", [])]
         self.background = data.get("background", (16, 21, 34))
+        self.theme = data.get("theme", "default")
 
     def reset_dynamic(self) -> None:
         for b in self.buttons:
@@ -1395,46 +1649,41 @@ class Level:
 
     def draw(self, surf: pygame.Surface, camera: Camera, fonts: Dict[str, pygame.font.Font],
              assets: Optional[Dict[str, pygame.Surface]] = None) -> None:
-        bg_img = assets.get("background") if assets else None
+        theme_backgrounds = assets.get("theme_backgrounds", {}) if assets else {}
+        bg_img = theme_backgrounds.get(self.theme) if theme_backgrounds else None
+        if bg_img is None and assets:
+            bg_img = assets.get("background")
         if bg_img:
             surf.blit(bg_img, (0, 0))
         else:
             draw_night_background(surf, camera, self.width, self.background)
 
         for deco in self.decoration:
-            r = camera.apply(deco)
-            pygame.draw.rect(surf, (20, 32, 51), r.move(3, 4), border_radius=7)
-            pygame.draw.rect(surf, (31, 48, 72), r, border_radius=7)
-            pygame.draw.rect(surf, (58, 78, 106), r, 1, border_radius=7)
+            draw_themed_decoration(surf, camera.apply(deco), self.theme)
 
         platform_img = assets.get("platform") if assets else None
         for p in self.platforms:
             r = camera.apply(p)
-            if platform_img:
+            if platform_img and self.theme == "default":
                 tile_w = max(1, platform_img.get_width())
                 for x in range(r.x, r.right, tile_w):
                     surf.blit(platform_img, (x, r.y))
                 pygame.draw.rect(surf, (30, 38, 54), r, 2, border_radius=6)
             else:
-                draw_platform_tile(surf, r)
+                draw_themed_platform_tile(surf, r, self.theme)
 
         for mp in self.moving_platforms:
-            mp.draw(surf, camera)
+            mp.draw(surf, camera, self.theme)
 
         er = camera.apply(self.exit_rect)
-        draw_glow(surf, er, (91, 246, 187), 55, 18)
-        pygame.draw.rect(surf, (91, 246, 187), er, 3, border_radius=14)
-        pulse = 12 + (pygame.time.get_ticks() // 120) % 8
-        pygame.draw.circle(surf, (91, 246, 187), er.center, pulse, 2)
-        pygame.draw.circle(surf, (185, 255, 232), er.center, 4)
-        draw_text(surf, fonts["small"], "EXIT", (er.x - 1, er.y - 24), (131, 255, 217))
+        draw_themed_exit(surf, er, fonts["small"], self.theme)
 
         for plate in self.plates:
-            plate.draw(surf, camera)
+            plate.draw(surf, camera, self.theme)
         for button in self.buttons:
-            button.draw(surf, camera, fonts["tiny"])
+            button.draw(surf, camera, fonts["tiny"], self.theme)
         for door in self.doors:
-            door.draw(surf, camera, fonts["tiny"])
+            door.draw(surf, camera, fonts["tiny"], self.theme)
 LEVELS: List[Dict] = [
     {
         "name": "Level 1 - Echo Gate",
@@ -1459,6 +1708,7 @@ LEVELS: List[Dict] = [
             {"rect": (940, 434, 38, 36), "patrol": (900, 1065), "hp": 2},
         ],
         "background": (15, 20, 33),
+        "theme": "spring_castle",
     },
     {
         "name": "Level 2 - Triple Timing",
@@ -1489,6 +1739,7 @@ LEVELS: List[Dict] = [
             {"rect": (1080, 484, 38, 36), "patrol": (1010, 1160), "hp": 3},
         ],
         "background": (18, 18, 35),
+        "theme": "blood_moon_ruins",
     },
 ]
 
@@ -1848,6 +2099,18 @@ class Game:
             "plate": load_image("plate.png", (75, 12)),
             "button": load_image("button.png", (42, 24)),
             "background": load_image("background.png", (WIDTH, HEIGHT), alpha=False),
+            "theme_backgrounds": {
+                "spring_castle": load_cover_image_candidates([
+                    ASSET_DIR / "level1_bg.png",
+                    BASE_DIR / "level1_bg.png",
+                    Path("/mnt/data/ghostwriter_images/context/a18337d7-494a-5a86-89b6-6a07dad93e4b.png"),
+                ], (WIDTH, HEIGHT), alpha=False),
+                "blood_moon_ruins": load_cover_image_candidates([
+                    ASSET_DIR / "level2_bg.png",
+                    BASE_DIR / "level2_bg.png",
+                    Path("/mnt/data/ghostwriter_images/context/17bbc658-9aea-5d2a-94c8-8ec5a249d045.png"),
+                ], (WIDTH, HEIGHT), alpha=False),
+            },
         }
 
         self.models = {
@@ -2096,7 +2359,7 @@ class Game:
             )
 
         for monster in self.level.monsters:
-            monster.draw(self.screen, self.camera, self.fonts["tiny"])
+            monster.draw(self.screen, self.camera, self.fonts["tiny"], self.level.theme)
 
         self.player.draw(
             self.screen,
